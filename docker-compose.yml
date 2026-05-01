@@ -1,0 +1,51 @@
+version: '3.8'
+
+services:
+  db:
+    image: postgres
+    container_name: shop_db
+    volumes:
+      - postgres_data:/var/lib/postgresql/postgres_data
+    environment:
+      POSTGRES_DB: pasha
+      POSTGRES_USER: pasha
+      POSTGRES_PASSWORD: pasha
+    ports:
+      - "5432:5432"
+
+  redis:
+    image: redis:7
+    container_name: shop_redis
+    ports:
+      - "6379:6379"
+
+  web:
+    build: .
+    container_name: shop_web
+    command: >
+      sh -c "python manage.py makemigrations &&
+             python manage.py migrate &&
+             python manage.py loaddata fixtures/categories.json &&
+             python manage.py loaddata fixtures/products.json &&
+             python manage.py createsuperuser --noinput || true &&
+             python manage.py runserver 0.0.0.0:8000"
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    depends_on:
+      - db
+      - redis
+    environment:
+      DB_HOST: db
+      DB_NAME: pasha
+      DB_USER: pasha
+      DB_PASSWORD: pasha
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      DJANGO_SUPERUSER_USERNAME: root
+      DJANGO_SUPERUSER_EMAIL: root@example.com
+      DJANGO_SUPERUSER_PASSWORD: root
+
+volumes:
+  postgres_data:

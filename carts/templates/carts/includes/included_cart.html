@@ -1,0 +1,69 @@
+{% load static %}
+{% load carts_tags %}
+{% user_carts request as carts %}
+    {% for cart in carts %}
+    <div class="card mb-3 text-bg-light shadow-lg">
+        <div class="card-header">
+            <h5 class="card-title">{{ cart.product.title }}</h5>
+        </div>
+        <ul class="list-group list-group-flush">
+            <li class="list-group-item">
+                <div class="row text-center">
+                    <div class="col p-0">
+                        <div class="input-group">
+                            <span class="input-group-btn">
+                                <a class="btn btn-dark btn-sm decrement" href="{% url "cart:decrement" cart.id %}">-</a>
+                            </span>
+                            <input type="text" class="form-control number" value="{{ cart.quantity }}"
+                                readonly>
+                            <span class="input-group-btn">
+                                <a class="btn btn-dark btn-sm increment" href="{% url "cart:increment" cart.id %}">+</a>
+                            </span>
+                        </div>
+                    </div>
+                    <div class="col p-0">
+                        <p>x {{ cart.product.sell_price }} = {{ cart.total_price }} </p>
+                    </div>
+                    <div class="col p-0"><strong>{{ cart.products_price }} руб.</strong></div>
+                    <div class="col p-0">
+                        <a href="{% url "cart:remove" cart.id %}" class="remove-from-cart" data-cart-id="">
+                            <img class="mx-1" src="{% static "deps/icons/trash3-fill.svg" %}"
+                                alt="Catalog Icon" width="16" height="16">
+                        </a>
+                    </div>
+                </div>
+            </li>
+        </ul>
+    </div>
+    {% empty %}
+    <div class="card mb-3 text-bg-light shadow-lg text-center">
+        <div class="card-body">
+            <p class="mb-0">Ваша корзина пуста</p>
+        </div>
+    </div>
+    {% endfor %}
+    {% if carts %}
+        <div class="card mb-3 shadow-lg">
+            <div class="card-footer">
+                <p class="float-left">Итого <strong>{{ carts.total_quantity }}</strong>
+                    {% if carts.total_quantity == 1 %}
+                    товар
+                    {% elif carts.total_quantity < 5 %}
+                    товара
+                    {% else %}
+                    товаров
+                    {% endif %}
+                    на сумму</p>
+                <h4 class="float-left"><strong>{{ carts.total_price }} руб</strong></h4>
+            </div>
+        </div>
+        <!-- Закончилась разметка корзины -->
+    </div>
+        {% if not order %}
+            <a class="btn btn-dark" href="{% url "orders:create" %}">
+                Оформить заказ
+            </a>
+        {% endif %}
+    {% endif %}
+</div>
+</div>

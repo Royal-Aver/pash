@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>ИИ-помощник</title>
+    <style>
+        body { font-family: Arial; max-width: 600px; margin: 50px auto; padding: 20px; }
+        #chat-box { height: 400px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; margin-bottom: 10px; }
+        .user { background: #e3f2fd; padding: 10px; margin: 5px 0; border-radius: 10px; }
+        .ai { background: #f1f1f1; padding: 10px; margin: 5px 0; border-radius: 10px; }
+        #message-input { width: 80%; padding: 10px; }
+        button { padding: 10px 20px; }
+    </style>
+</head>
+<body>
+    <h2>🎮 ИИ-консультант по играм</h2>
+    <p>Спроси что угодно про игры — подберём, посоветуем, расскажем!</p>
+
+    <div id="chat-box">
+        <div class="ai">Привет! Я ИИ-помощник. Расскажи, в какие игры тебе нравится играть, и я помогу подобрать что-то интересное!</div>
+    </div>
+
+    <input type="text" id="message-input" placeholder="Напиши сообщение...">
+    <button onclick="sendMessage()">Отправить</button>
+
+    <script>
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    async function sendMessage() {
+        const input = document.getElementById('message-input');
+        const message = input.value.trim();
+
+        if (!message) return;
+
+        const chatBox = document.getElementById('chat-box');
+
+        // Добавляем сообщение пользователя
+        chatBox.innerHTML += `<div class="user">👤 ${message}</div>`;
+        chatBox.scrollTop = chatBox.scrollHeight;
+
+        // Очищаем поле
+        input.value = '';
+
+        // Индикатор печати
+        chatBox.innerHTML += `<div class="ai" id="typing">🤖 Печатает...</div>`;
+
+        try {
+            const response = await fetch('/ai-chat/', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({message: message})
+            });
+
+            // Проверяем, что ответ - JSON
+            const contentType = response.headers.get("content-type");
+            if (!contentType || !contentType.includes("application/json")) {
+                const text = await response.text();
+                console.error("Получен не JSON:", text.substring(0, 200));
+                throw new Error("Сервер вернул HTML вместо JSON");
+            }
+
+            const data = await response.json();
+
+            // Убираем индикатор
+            document.getElementById('typing').remove();
+
+            if (data.status === 'success') {
+                chatBox.innerHTML += `<div class="ai">🤖 ${data.response}</div>`;
+            } else {
+                chatBox.innerHTML += `<div class="ai">❌ Ошибка: ${data.error}</div>`;
+            }
+
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+        } catch (error) {
+            document.getElementById('typing').remove();
+            chatBox.innerHTML += `<div class="ai">❌ Ошибка соединения: ${error}</div>`;
+        }
+    }
+
+    // Отправка по Enter
+    document.getElementById('message-input').addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            sendMessage();
+        }
+    });
+    </script>
+</body>
+</html>
